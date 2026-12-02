@@ -1,4 +1,5 @@
 <?php
+session_start();
 require_once 'db.php';
 
 // Provider- und System-Optionen
@@ -11,8 +12,9 @@ sort($provider_options);
 $system_options = ["EA", "DESURA", "GOG", "ITCH", "STEAM", "OTHER"];
 sort($system_options);
 
-$default_provider = "Indiegala";
-$default_system = "STEAM";
+$default_provider = isset($_SESSION['add_provider']) && in_array($_SESSION['add_provider'], $provider_options) ? $_SESSION['add_provider'] : "Indiegala";
+$default_system = isset($_SESSION['add_system']) && in_array($_SESSION['add_system'], $system_options) ? $_SESSION['add_system'] : "STEAM";
+$default_bundle = $_SESSION['add_bundle'] ?? "";
 $default_used = 0;
 
 // --- Filter-Logik ---
@@ -162,6 +164,9 @@ if (isset($_POST['add'])) {
         'comment' => $comment,
         'used' => $used
     ]);
+    $_SESSION['add_provider'] = $provider;
+    $_SESSION['add_system'] = $system;
+    $_SESSION['add_bundle'] = $bundle;
     header("Location: ".$_SERVER['PHP_SELF']."?".http_build_query($_GET)); exit;
 }
 
@@ -318,7 +323,7 @@ function sort_link($field, $label, $sort, $order) {
             </option>
         <?php endforeach; ?>
     </select>
-    Bundle: <input type="text" name="bundle" required>
+    Bundle: <input type="text" name="bundle" value="<?php echo htmlspecialchars($default_bundle); ?>" required>
     Game: <input type="text" name="game" required>
     Code: <input type="text" name="code" required>
     Comment: <input type="text" name="comment">
