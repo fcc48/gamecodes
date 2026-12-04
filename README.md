@@ -10,6 +10,7 @@ A lightweight PHP web application for storing and managing game keys and redeem 
 - Sort and paginate the key list
 - Copy a game name and key to the clipboard
 - PostgreSQL-backed storage
+- Password-protected login with administrator-managed user access
 
 ## Data Model
 
@@ -39,13 +40,19 @@ git clone https://github.com/fcc48/gamecodes.git
 cd gamecodes
 ```
 
-2. Create the database and table:
+2. Create the database and tables:
 
 ```bash
 psql -v ON_ERROR_STOP=1 -f db/init.sql
 ```
 
-3. Configure the database connection in `db.php`:
+For an existing installation, run the authentication migration once instead:
+
+```bash
+psql -d gamekeys -v ON_ERROR_STOP=1 -f db/migrate_auth.sql
+```
+
+3. Configure the database connection in `db.php` (or update it to load credentials from your protected environment):
 
 ```php
 $host = 'localhost';
@@ -60,7 +67,7 @@ $pass = 'your-password';
 php -S 0.0.0.0:8080
 ```
 
-Then open `http://localhost:8080`.
+Then open `http://localhost:8080/login.php`. On first use, create the initial administrator account. Use **User settings** to add accounts, assign administrator or user access, disable accounts, reset passwords, or remove accounts. Regular users can manage game keys but cannot access user settings.
 
 ## Batch Import
 
@@ -77,6 +84,7 @@ Supported used values include `1`, `yes`, and `ja`. All other values are stored 
 
 - Change the default database password before deploying
 - Do not expose this application to untrusted users without authentication
-- Run it over HTTPS
+- Run it over HTTPS; the session cookie is marked secure when served over HTTPS
 - Keep backups of the PostgreSQL database
 - Consider protecting database credentials with environment variables
+- The first administrator must be created during initial setup; protect the login page while setting up a public deployment

@@ -39,13 +39,25 @@ CREATE TABLE IF NOT EXISTS gamekeys (
     used SMALLINT NOT NULL DEFAULT 0 CHECK (used IN (0, 1))
 );
 
--- 5. Indizes für häufig genutzte Filter anlegen
+-- 5. Tabelle für Benutzerzugang anlegen
+CREATE TABLE IF NOT EXISTS app_users (
+    id SERIAL PRIMARY KEY,
+    username VARCHAR(64) NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('admin', 'user')),
+    enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 6. Indizes für häufig genutzte Filter anlegen
 CREATE INDEX IF NOT EXISTS idx_gamekeys_provider ON gamekeys (provider);
 CREATE INDEX IF NOT EXISTS idx_gamekeys_system ON gamekeys (system);
 CREATE INDEX IF NOT EXISTS idx_gamekeys_used ON gamekeys (used);
 
--- 6. Berechtigungen für dbuser setzen
+-- 7. Berechtigungen für dbuser setzen
 ALTER TABLE gamekeys OWNER TO dbuser;
+ALTER TABLE app_users OWNER TO dbuser;
 GRANT USAGE ON SCHEMA public TO dbuser;
-GRANT ALL PRIVILEGES ON TABLE gamekeys TO dbuser;
+GRANT ALL PRIVILEGES ON TABLE gamekeys, app_users TO dbuser;
 GRANT USAGE, SELECT, UPDATE ON SEQUENCE gamekeys_id_seq TO dbuser;
+GRANT USAGE, SELECT, UPDATE ON SEQUENCE app_users_id_seq TO dbuser;
