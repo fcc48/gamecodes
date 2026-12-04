@@ -1,15 +1,15 @@
--- PostgreSQL Setup-Skript für die GameKey-Verwaltung
--- Passend zur Konfiguration in db.php (Datenbank: gamekeys, Benutzer: dbuser)
+-- PostgreSQL setup script for game key management
+-- Matches the configuration in db.php (database: gamekeys, user: dbuser)
 --
--- Ausführung als PostgreSQL-Superuser (z.B. postgres):
+-- Run it as a PostgreSQL superuser (for example, postgres):
 --   sudo -u postgres psql -v ON_ERROR_STOP=1 -f db/init.sql
--- oder:
+-- or:
 --   psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f db/init.sql
 --
--- Hinweis: Das Standardpasswort 'dbpassword' entspricht db.php und sollte
--- für produktive Umgebungen geändert werden.
+-- Note: The default password 'dbpassword' matches db.php and should be
+-- changed for production environments.
 
--- 1. Datenbankbenutzer anlegen (falls noch nicht vorhanden)
+-- 1. Create the database user (if it does not already exist)
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'dbuser') THEN
@@ -18,16 +18,16 @@ BEGIN
 END
 $$;
 
--- 2. Datenbank anlegen (falls noch nicht vorhanden)
+-- 2. Create the database (if it does not already exist)
 SELECT 'CREATE DATABASE gamekeys OWNER dbuser'
 WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'gamekeys')\gexec
 
 GRANT ALL PRIVILEGES ON DATABASE gamekeys TO dbuser;
 
--- 3. In die neue Datenbank wechseln
+-- 3. Switch to the new database
 \connect gamekeys
 
--- 4. Tabelle gamekeys anlegen
+-- 4. Create the gamekeys table
 CREATE TABLE IF NOT EXISTS gamekeys (
     id SERIAL PRIMARY KEY,
     provider TEXT NOT NULL,
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS gamekeys (
     used SMALLINT NOT NULL DEFAULT 0 CHECK (used IN (0, 1))
 );
 
--- 5. Tabelle für Benutzerzugang anlegen
+-- 5. Create the table for application users
 CREATE TABLE IF NOT EXISTS app_users (
     id SERIAL PRIMARY KEY,
     username VARCHAR(64) NOT NULL UNIQUE,
@@ -49,12 +49,12 @@ CREATE TABLE IF NOT EXISTS app_users (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 6. Indizes für häufig genutzte Filter anlegen
+-- 6. Create indexes for frequently used filters
 CREATE INDEX IF NOT EXISTS idx_gamekeys_provider ON gamekeys (provider);
 CREATE INDEX IF NOT EXISTS idx_gamekeys_system ON gamekeys (system);
 CREATE INDEX IF NOT EXISTS idx_gamekeys_used ON gamekeys (used);
 
--- 7. Berechtigungen für dbuser setzen
+-- 7. Set permissions for dbuser
 ALTER TABLE gamekeys OWNER TO dbuser;
 ALTER TABLE app_users OWNER TO dbuser;
 GRANT USAGE ON SCHEMA public TO dbuser;
