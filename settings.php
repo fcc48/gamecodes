@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!in_array($role, ['admin', 'user'], true)) {
                 throw new RuntimeException('Select a valid role.');
             }
-            $stmt = $conn->prepare('INSERT INTO app_users (username, password_hash, role, enabled) VALUES (:username, :password_hash, :role, TRUE)');
+            $stmt = $conn->prepare('INSERT INTO users (username, password_hash, role, enabled) VALUES (:username, :password_hash, :role, TRUE)');
             $stmt->execute(['username' => $username, 'password_hash' => password_hash($password, PASSWORD_DEFAULT), 'role' => $role]);
             $message = 'User added.';
         } elseif ($action === 'save') {
@@ -34,12 +34,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$id || !in_array($role, ['admin', 'user'], true)) {
                 throw new RuntimeException('Invalid user or role.');
             }
-            $stmt = $conn->prepare('SELECT id, role, enabled FROM app_users WHERE id = :id');
+            $stmt = $conn->prepare('SELECT id, role, enabled FROM users WHERE id = :id');
             $stmt->execute(['id' => $id]);
             $target = $stmt->fetch();
             if (!$target) throw new RuntimeException('User not found.');
             if ($target['role'] === 'admin' && (!$enabled || $role !== 'admin')) {
-                $stmt = $conn->prepare("SELECT COUNT(*) FROM app_users WHERE role = 'admin' AND enabled = TRUE AND id <> :id");
+                $stmt = $conn->prepare("SELECT COUNT(*) FROM users WHERE role = 'admin' AND enabled = TRUE AND id <> :id");
                 $stmt->execute(['id' => $id]);
                 if ((int) $stmt->fetchColumn() === 0) {
                     throw new RuntimeException('The last enabled administrator cannot be disabled or demoted.');
@@ -48,10 +48,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($password !== '' && strlen($password) < 12) {
                 throw new RuntimeException('New passwords must contain at least 12 characters.');
             }
-            $stmt = $conn->prepare('UPDATE app_users SET role = :role, enabled = :enabled WHERE id = :id');
+            $stmt = $conn->prepare('UPDATE users SET role = :role, enabled = :enabled WHERE id = :id');
             $stmt->execute(['role' => $role, 'enabled' => $enabled, 'id' => $id]);
             if ($password !== '') {
-                $stmt = $conn->prepare('UPDATE app_users SET password_hash = :password_hash WHERE id = :id');
+                $stmt = $conn->prepare('UPDATE users SET password_hash = :password_hash WHERE id = :id');
                 $stmt->execute(['password_hash' => password_hash($password, PASSWORD_DEFAULT), 'id' => $id]);
             }
             $message = 'User updated.';
@@ -60,18 +60,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$id || $id === (int) current_user()['id']) {
                 throw new RuntimeException('You cannot delete your own account.');
             }
-            $stmt = $conn->prepare('SELECT role FROM app_users WHERE id = :id');
+            $stmt = $conn->prepare('SELECT role FROM users WHERE id = :id');
             $stmt->execute(['id' => $id]);
             $target = $stmt->fetch();
             if (!$target) throw new RuntimeException('User not found.');
             if ($target['role'] === 'admin') {
-                $stmt = $conn->prepare("SELECT COUNT(*) FROM app_users WHERE role = 'admin' AND enabled = TRUE AND id <> :id");
+                $stmt = $conn->prepare("SELECT COUNT(*) FROM users WHERE role = 'admin' AND enabled = TRUE AND id <> :id");
                 $stmt->execute(['id' => $id]);
                 if ((int) $stmt->fetchColumn() === 0) {
                     throw new RuntimeException('The last enabled administrator cannot be deleted.');
                 }
             }
-            $stmt = $conn->prepare('DELETE FROM app_users WHERE id = :id');
+            $stmt = $conn->prepare('DELETE FROM users WHERE id = :id');
             $stmt->execute(['id' => $id]);
             $message = 'User deleted.';
         } else {
@@ -85,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$users = $conn->query('SELECT id, username, role, enabled, created_at FROM app_users ORDER BY username')->fetchAll();
+$users = $conn->query('SELECT id, username, role, enabled, created_at FROM users ORDER BY username')->fetchAll();
 ?>
 <!DOCTYPE html>
 <html lang="en">
