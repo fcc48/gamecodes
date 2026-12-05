@@ -1,6 +1,14 @@
--- Run once on existing installations, as a PostgreSQL administrator, to add
--- account management without changing or removing existing game-key records.
-CREATE TABLE IF NOT EXISTS app_users (
+-- Rename the existing application-users table while preserving account rows.
+DO $$
+BEGIN
+    IF to_regclass('public.app_users') IS NOT NULL
+       AND to_regclass('public.users') IS NULL THEN
+        ALTER TABLE app_users RENAME TO users;
+    END IF;
+END
+$$;
+
+CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
     username VARCHAR(64) NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
@@ -9,7 +17,7 @@ CREATE TABLE IF NOT EXISTS app_users (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-ALTER TABLE app_users OWNER TO dbuser;
+ALTER TABLE users OWNER TO dbuser;
 GRANT USAGE ON SCHEMA public TO dbuser;
-GRANT ALL PRIVILEGES ON TABLE app_users TO dbuser;
-GRANT USAGE, SELECT, UPDATE ON SEQUENCE app_users_id_seq TO dbuser;
+GRANT ALL PRIVILEGES ON TABLE users TO dbuser;
+GRANT USAGE, SELECT, UPDATE ON SEQUENCE users_id_seq TO dbuser;
