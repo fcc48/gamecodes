@@ -1,13 +1,5 @@
 -- PostgreSQL setup script for game key management
 -- Matches the configuration in db.php (database: gamekeys, user: dbuser)
---
--- Run it as a PostgreSQL superuser (for example, postgres):
---   sudo -u postgres psql -v ON_ERROR_STOP=1 -f db/init.sql
--- or:
---   psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f db/init.sql
---
--- Note: The default password 'dbpassword' matches db.php and should be
--- changed for production environments.
 
 -- 1. Create the database user (if it does not already exist)
 DO $$
@@ -32,7 +24,7 @@ CREATE TABLE IF NOT EXISTS gamekeys (
     id SERIAL PRIMARY KEY,
     provider TEXT NOT NULL,
     system TEXT NOT NULL,
-    bundle TEXT NOT NULL,
+    bundle TEXT NOT NOT NULL,
     game TEXT NOT NULL,
     code TEXT NOT NULL,
     comment TEXT DEFAULT '',
@@ -40,7 +32,7 @@ CREATE TABLE IF NOT EXISTS gamekeys (
 );
 
 -- 5. Create the table for application users
-CREATE TABLE IF NOT EXISTS app_users (
+CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
     username VARCHAR(64) NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
@@ -56,8 +48,8 @@ CREATE INDEX IF NOT EXISTS idx_gamekeys_used ON gamekeys (used);
 
 -- 7. Set permissions for dbuser
 ALTER TABLE gamekeys OWNER TO dbuser;
-ALTER TABLE app_users OWNER TO dbuser;
+ALTER TABLE users OWNER TO dbuser;
 GRANT USAGE ON SCHEMA public TO dbuser;
-GRANT ALL PRIVILEGES ON TABLE gamekeys, app_users TO dbuser;
+GRANT ALL PRIVILEGES ON TABLE gamekeys, users TO dbuser;
 GRANT USAGE, SELECT, UPDATE ON SEQUENCE gamekeys_id_seq TO dbuser;
-GRANT USAGE, SELECT, UPDATE ON SEQUENCE app_users_id_seq TO dbuser;
+GRANT USAGE, SELECT, UPDATE ON SEQUENCE users_id_seq TO dbuser;
