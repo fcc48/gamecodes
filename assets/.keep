@@ -1,0 +1,3 @@
+<?php
+// Shared modern HTML5 assets and theme behavior are applied in login.php,
+// index.php, and settings.php. This file ensures asset directory state.
