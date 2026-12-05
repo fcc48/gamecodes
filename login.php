@@ -32,20 +32,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Serialize first-account setup so concurrent requests cannot
                 // accidentally create more than one initial administrator.
                 $conn->beginTransaction();
-                $conn->exec('LOCK TABLE app_users IN EXCLUSIVE MODE');
+                $conn->exec('LOCK TABLE users IN EXCLUSIVE MODE');
                 if (auth_user_count($conn) !== 0) {
                     $conn->rollBack();
                     $setup_mode = false;
                     $error = 'Initial setup has already been completed. Please sign in.';
                 } else {
-                    $stmt = $conn->prepare('INSERT INTO app_users (username, password_hash, role, enabled) VALUES (:username, :password_hash, :role, TRUE)');
+                    $stmt = $conn->prepare('INSERT INTO users (username, password_hash, role, enabled) VALUES (:username, :password_hash, :role, TRUE)');
                     $stmt->execute([
                         'username' => $username,
                         'password_hash' => password_hash($password, PASSWORD_DEFAULT),
                         'role' => 'admin',
                     ]);
                     $conn->commit();
-                    $stmt = $conn->prepare('SELECT id, username, role FROM app_users WHERE username = :username');
+                    $stmt = $conn->prepare('SELECT id, username, role FROM users WHERE username = :username');
                     $stmt->execute(['username' => $username]);
                     $_SESSION['user'] = $stmt->fetch();
                     session_regenerate_id(true);
@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     } else {
-        $stmt = $conn->prepare('SELECT id, username, password_hash, role FROM app_users WHERE username = :username AND enabled = TRUE');
+        $stmt = $conn->prepare('SELECT id, username, password_hash, role FROM users WHERE username = :username AND enabled = TRUE');
         $stmt->execute(['username' => $username]);
         $account = $stmt->fetch();
         if ($account && password_verify($password, $account['password_hash'])) {
