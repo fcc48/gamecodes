@@ -14,7 +14,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 
 function auth_user_count(PDO $conn): int
 {
-    return (int) $conn->query('SELECT COUNT(*) FROM app_users')->fetchColumn();
+    return (int) $conn->query('SELECT COUNT(*) FROM users')->fetchColumn();
 }
 
 function current_user(): ?array
