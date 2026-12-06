@@ -90,7 +90,7 @@ $users = $conn->query('SELECT id, username, role, enabled, created_at FROM users
     </nav>
 </header>
 <main class="shell">
-    <header class="card" style="margin-bottom:16px"><h1>Benutzereinstellungen</h1><p class="subtitle">Konten, Zugriffsrechte und Darstellung verwalten.</p></header>
+    <header class="card" style="margin-bottom:16px"><h1>Benutzereinstellungen</h1><p class="subtitle">Konten und Zugriffsrechte verwalten.</p></header>
     <?php if ($message !== ''): ?><div class="alert alert-success" role="status"><?php echo h($message); ?></div><?php endif; ?>
     <?php if ($error !== ''): ?><div class="alert alert-error" role="alert"><?php echo h($error); ?></div><?php endif; ?>
 
