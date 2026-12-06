@@ -3,7 +3,7 @@
   const theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   document.documentElement.dataset.theme = theme;
 
-  // Remove obsolete width configuration persisted by earlier versions.
+  // Clear a width preference saved by the old manual-width control.
   localStorage.removeItem('shellWidth');
 })();
 
