@@ -3,10 +3,8 @@
   const theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   document.documentElement.dataset.theme = theme;
 
-  const savedWidth = Number.parseInt(localStorage.getItem('shellWidth') || '1180', 10);
-  if (Number.isFinite(savedWidth) && savedWidth >= 800 && savedWidth <= 2400) {
-    document.documentElement.style.setProperty('--shell-width', `${savedWidth}px`);
-  }
+  // Use the available browser width rather than a user-configured fixed maximum.
+  document.documentElement.style.setProperty('--shell-width', '100vw');
 })();
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -27,27 +25,6 @@ window.addEventListener('DOMContentLoaded', () => {
     render();
   }
 
-  const widthInput = document.querySelector('[data-shell-width]');
-  if (!widthInput) return;
-
-  const widthValue = document.querySelector('[data-shell-width-value]');
-  const applyWidth = (width) => {
-    const parsed = Number.parseInt(width, 10);
-    if (!Number.isFinite(parsed)) return;
-    const clamped = Math.min(2400, Math.max(800, parsed));
-    widthInput.value = String(clamped);
-    document.documentElement.style.setProperty('--shell-width', `${clamped}px`);
-    if (widthValue) widthValue.textContent = `${clamped} px`;
-  };
-
-  const initial = Number.parseInt(localStorage.getItem('shellWidth') || '1180', 10);
-  applyWidth(initial);
-
-  widthInput.addEventListener('input', () => applyWidth(widthInput.value));
-  widthInput.closest('form')?.addEventListener('submit', () => {
-    localStorage.setItem('shellWidth', widthInput.value);
-  });
-  widthInput.addEventListener('change', () => {
-    localStorage.setItem('shellWidth', widthInput.value);
-  });
+  // Remove the obsolete width configuration from the settings page.
+  document.querySelector('[data-shell-width]')?.closest('section')?.remove();
 });
