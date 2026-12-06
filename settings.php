@@ -95,19 +95,6 @@ $users = $conn->query('SELECT id, username, role, enabled, created_at FROM users
     <?php if ($error !== ''): ?><div class="alert alert-error" role="alert"><?php echo h($error); ?></div><?php endif; ?>
 
     <section class="card" style="margin-bottom:16px">
-        <h2>Darstellung</h2>
-        <form method="post" class="grid grid-3">
-            <input type="hidden" name="csrf_token" value="<?php echo h(csrf_token()); ?>">
-            <input type="hidden" name="action" value="width">
-            <label for="shell-width">Breite der Anwendung <span data-shell-width-value>1180 px</span>
-                <input id="shell-width" type="range" name="shell_width" min="800" max="2400" step="10" value="1180" data-shell-width>
-            </label>
-            <div></div>
-            <div style="align-self:end"><button class="btn btn-primary" type="submit">Breite speichern</button></div>
-        </form>
-    </section>
-
-    <section class="card" style="margin-bottom:16px">
         <h2>Benutzer hinzufügen</h2>
         <form method="post">
             <input type="hidden" name="csrf_token" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="add">
@@ -126,7 +113,7 @@ $users = $conn->query('SELECT id, username, role, enabled, created_at FROM users
             <thead><tr><th>Benutzername</th><th>Erstellt</th><th>Rolle</th><th>Aktiviert</th><th>Neues Passwort</th><th>Aktionen</th></tr></thead>
             <tbody><?php foreach ($users as $user): ?><tr>
                 <form method="post">
-                    <input type="hidden" name="csrf_token" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?php echo (int) $user['id']; ?>">
+                    <input type="hidden" name="csrf_token" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?php echo h($user['id']); ?>">
                     <td><?php echo h($user['username']); ?><?php echo (int) $user['id'] === (int) current_user()['id'] ? ' (Sie)' : ''; ?></td>
                     <td><?php echo h($user['created_at']); ?></td>
                     <td><select name="role"><option value="user" <?php echo $user['role'] === 'user' ? 'selected' : ''; ?>>Benutzer</option><option value="admin" <?php echo $user['role'] === 'admin' ? 'selected' : ''; ?>>Administrator</option></select></td>
@@ -134,7 +121,7 @@ $users = $conn->query('SELECT id, username, role, enabled, created_at FROM users
                     <td><input type="password" name="password" minlength="12" autocomplete="new-password" placeholder="Leer lassen"></td>
                     <td><button class="btn" type="submit">Speichern</button></td>
                 </form>
-                <?php if ((int) $user['id'] !== (int) current_user()['id']): ?><td><form method="post" class="inline" onsubmit="return confirm('Benutzer wirklich löschen?');"><input type="hidden" name="csrf_token" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?php echo (int) $user['id']; ?>"><button class="btn btn-danger" type="submit">Löschen</button></form></td>
+                <?php if ((int) $user['id'] !== (int) current_user()['id']): ?><td><form method="post" class="inline" onsubmit="return confirm('Benutzer wirklich löschen?');"><input type="hidden" name="csrf_token" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?php echo h($user['id']); ?>"><button class="btn btn-danger" type="submit">Löschen</button></form></td>
                 <?php else: ?><td>Aktuelles Konto</td><?php endif; ?>
             </tr><?php endforeach; ?></tbody>
         </table></div>
