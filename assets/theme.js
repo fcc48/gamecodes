@@ -34,16 +34,20 @@ window.addEventListener('DOMContentLoaded', () => {
   const applyWidth = (width) => {
     const parsed = Number.parseInt(width, 10);
     if (!Number.isFinite(parsed)) return;
-    document.documentElement.style.setProperty('--shell-width', `${parsed}px`);
-    if (widthValue) widthValue.textContent = `${parsed} px`;
+    const clamped = Math.min(2400, Math.max(800, parsed));
+    widthInput.value = String(clamped);
+    document.documentElement.style.setProperty('--shell-width', `${clamped}px`);
+    if (widthValue) widthValue.textContent = `${clamped} px`;
   };
 
   const initial = Number.parseInt(localStorage.getItem('shellWidth') || '1180', 10);
-  widthInput.value = String(initial);
   applyWidth(initial);
 
   widthInput.addEventListener('input', () => applyWidth(widthInput.value));
   widthInput.closest('form')?.addEventListener('submit', () => {
+    localStorage.setItem('shellWidth', widthInput.value);
+  });
+  widthInput.addEventListener('change', () => {
     localStorage.setItem('shellWidth', widthInput.value);
   });
 });
