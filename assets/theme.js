@@ -3,26 +3,81 @@
   const theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   document.documentElement.dataset.theme = theme;
   localStorage.removeItem('shellWidth');
-
-  // Keep the application shell and key list aligned with the viewport, including
-  // when an older cached stylesheet still contains a max-width.
-  const responsiveLayout = document.createElement('style');
-  responsiveLayout.textContent = `
-    .shell { width: 100vw !important; max-width: 100vw !important; margin-left: calc(50% - 50vw) !important; padding-inline: 16px !important; }
-    .table-wrap, .table-wrap table { width: 100% !important; max-width: none !important; }
-    .used-toggle-form { display: inline-flex; margin: 0 8px 0 0; }
-    @media (max-width: 760px) { .shell { padding-inline: 10px !important; } }
-  `;
-  document.head.appendChild(responsiveLayout);
 })();
 
+function showToast(message) {
+  let toast = document.getElementById('app-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'app-toast';
+    toast.className = 'toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add('is-visible');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => {
+    toast.classList.remove('is-visible');
+  }, 1800);
+}
+
+async function copyGameCode(game, code, button) {
+  const text = `${game}\t${code}`;
+  let ok = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch (_) {
+    ok = false;
+  }
+
+  if (!ok) {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+      ok = document.execCommand('copy');
+    } catch (_) {
+      ok = false;
+    }
+    textarea.remove();
+  }
+
+  if (ok) {
+    showToast(`Kopiert: ${game}`);
+    if (button) {
+      const original = button.dataset.label || button.textContent;
+      button.dataset.label = original;
+      button.textContent = '✓ Kopiert';
+      button.classList.add('is-copied');
+      clearTimeout(button._copyTimer);
+      button._copyTimer = setTimeout(() => {
+        button.textContent = original;
+        button.classList.remove('is-copied');
+      }, 1500);
+    }
+  } else {
+    showToast('Kopieren fehlgeschlagen');
+  }
+}
+
 window.addEventListener('DOMContentLoaded', () => {
+  // Theme toggle
   const toggle = document.querySelector('[data-theme-toggle]');
   if (toggle) {
     const render = () => {
       const dark = document.documentElement.dataset.theme === 'dark';
-      toggle.innerHTML = dark ? '☀' : '☾';
+      toggle.textContent = dark ? '☀' : '☾';
       toggle.setAttribute('aria-label', dark ? 'Helles Theme aktivieren' : 'Dunkles Theme aktivieren');
+      toggle.setAttribute('title', dark ? 'Helles Theme' : 'Dunkles Theme');
     };
     toggle.addEventListener('click', () => {
       const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -33,72 +88,121 @@ window.addEventListener('DOMContentLoaded', () => {
     render();
   }
 
-  // Place a CSRF-protected one-click Used toggle in the key row's action area,
-  // next to the copy and edit controls.
-  const table = Array.from(document.querySelectorAll('table')).find((candidate) =>
-    Array.from(candidate.querySelectorAll('thead th')).some((th) => th.textContent.trim().toLowerCase() === 'used')
-  );
-  if (!table) return;
-
-  const headers = Array.from(table.querySelectorAll('thead th'));
-  const usedIndex = headers.findIndex((th) => th.textContent.trim().toLowerCase() === 'used');
-  const csrfToken = document.querySelector('input[name="csrf_token"]')?.value;
-  if (usedIndex < 0 || !csrfToken) return;
-
-  table.querySelectorAll('tbody tr').forEach((row) => {
-    const usedCell = row.cells[usedIndex];
-    if (!usedCell || row.querySelector('.used-toggle-form')) return;
-
-    const idCell = row.cells[0];
-    const id = idCell?.querySelector('input[name="id"]')?.value || idCell?.textContent.trim();
-    if (!/^\d+$/.test(id || '')) return;
-
-    const form = document.createElement('form');
-    form.method = 'post';
-    form.action = 'toggle-used.php';
-    form.className = 'used-toggle-form';
-
-    const fields = {
-      csrf_token: csrfToken,
-      id,
-      return_query: window.location.search
-    };
-    Object.entries(fields).forEach(([name, value]) => {
-      const input = document.createElement('input');
-      input.type = 'hidden';
-      input.name = name;
-      input.value = value;
-      form.appendChild(input);
-    });
-
-    const button = document.createElement('button');
-    button.type = 'submit';
-    button.className = 'btn used-toggle-button';
-    const currentlyUsed = /^(yes|ja|1|used)$/i.test(usedCell.textContent.trim());
-    button.textContent = currentlyUsed ? 'Als unbenutzt markieren' : 'Als benutzt markieren';
-    form.appendChild(button);
-
-    // New compact action cell is placed after the copy cell and before edit.
-    const copyIndex = headers.findIndex((th) => th.textContent.trim().toLowerCase().includes('kopieren'));
-    const editIndex = headers.findIndex((th) => th.textContent.trim().toLowerCase().includes('bearbeit'));
-    let actionAnchor = null;
-
-    if (editIndex >= 0 && row.cells[editIndex]) {
-      actionAnchor = row.cells[editIndex];
-    } else if (copyIndex >= 0 && row.cells[copyIndex]) {
-      actionAnchor = row.cells[copyIndex].nextElementSibling;
+  // Remember collapsible card state (desktop defaults open for data-default-open="desktop")
+  document.querySelectorAll('details[data-collapsible-key]').forEach((details) => {
+    const key = `collapse:${details.dataset.collapsibleKey}`;
+    const stored = localStorage.getItem(key);
+    if (details.dataset.forceOpen === '1') {
+      details.open = true;
+    } else if (stored === '1') {
+      details.open = true;
+    } else if (stored === '0') {
+      details.open = false;
+    } else if (details.dataset.defaultOpen === 'desktop') {
+      details.open = window.matchMedia('(min-width: 901px)').matches;
     }
-
-    const actionCell = row.insertCell(editIndex >= 0 ? editIndex : row.cells.length);
-    actionCell.appendChild(form);
-
-    if (actionAnchor && actionAnchor !== actionCell) {
-      actionAnchor.parentNode.insertBefore(actionCell, actionAnchor);
-    }
-
-    // Remove the old placement support if the script ever runs twice.
-    usedCell.querySelectorAll('.used-toggle-form').forEach((oldForm) => {
-      if (oldForm !== form) oldForm.remove();
+    details.addEventListener('toggle', () => {
+      localStorage.setItem(key, details.open ? '1' : '0');
     });
   });
+
+  // Copy buttons using data attributes
+  document.addEventListener('click', (event) => {
+    const copyBtn = event.target.closest('[data-copy-btn]');
+    if (!copyBtn) return;
+    copyGameCode(copyBtn.dataset.game || '', copyBtn.dataset.code || '', copyBtn);
+  });
+
+  // One-click Used toggle without page reload (falls back to normal POST if JS is disabled)
+  document.addEventListener('submit', async (event) => {
+    const form = event.target.closest('[data-toggle-used-form]');
+    if (!form) return;
+    event.preventDefault();
+
+    const button = form.querySelector('button[type="submit"]');
+    if (button && button.disabled) return;
+    if (button) button.disabled = true;
+
+    try {
+      const response = await fetch(window.location.href, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: {
+          Accept: 'application/json',
+          'X-Requested-With': 'fetch',
+        },
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const data = await response.json();
+      if (!data || !data.ok) {
+        throw new Error(data?.error || 'Unbekannter Fehler');
+      }
+
+      const isUsed = Number(data.used) === 1;
+      const row = form.closest('tr');
+      if (row) {
+        row.classList.toggle('is-used', isUsed);
+        const badge = row.querySelector('.cell-used .badge');
+        if (badge) {
+          badge.classList.toggle('badge-used', isUsed);
+          badge.classList.toggle('badge-free', !isUsed);
+          badge.textContent = isUsed ? 'Verwendet' : 'Offen';
+        }
+        const editBtn = row.querySelector('[data-edit-btn]');
+        if (editBtn) {
+          editBtn.dataset.used = isUsed ? '1' : '0';
+        }
+      }
+      if (button) {
+        button.classList.toggle('is-used-state', isUsed);
+        button.setAttribute('aria-pressed', isUsed ? 'true' : 'false');
+        button.setAttribute('title', isUsed ? 'Als offen markieren' : 'Als verwendet markieren');
+        button.textContent = isUsed ? 'Als offen' : 'Als benutzt';
+      }
+      showToast(isUsed ? 'Als verwendet markiert' : 'Als offen markiert');
+    } catch (_) {
+      showToast('Status konnte nicht geändert werden');
+    } finally {
+      if (button) button.disabled = false;
+    }
+  });
+
+  // Edit modal dialog
+  const dialog = document.getElementById('editDialog');
+  if (dialog && typeof dialog.showModal === 'function') {
+    const field = (name) => dialog.querySelector(`[name="${name}"]`);
+    const titleEl = dialog.querySelector('[data-edit-title]');
+
+    document.addEventListener('click', (event) => {
+      const editBtn = event.target.closest('[data-edit-btn]');
+      if (!editBtn) return;
+
+      const id = editBtn.dataset.id || '';
+      dialog.querySelectorAll('input[name="id"]').forEach((el) => {
+        el.value = id;
+      });
+      if (field('provider')) field('provider').value = editBtn.dataset.provider || '';
+      if (field('system')) field('system').value = editBtn.dataset.system || '';
+      if (field('bundle')) field('bundle').value = editBtn.dataset.bundle || '';
+      if (field('game')) field('game').value = editBtn.dataset.game || '';
+      if (field('code')) field('code').value = editBtn.dataset.code || '';
+      if (field('comment')) field('comment').value = editBtn.dataset.comment || '';
+      if (field('used')) field('used').checked = editBtn.dataset.used === '1';
+      if (titleEl) titleEl.textContent = `GameKey #${id} bearbeiten`;
+
+      dialog.showModal();
+    });
+
+    dialog.querySelectorAll('[data-dialog-close]').forEach((btn) => {
+      btn.addEventListener('click', () => dialog.close());
+    });
+
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) {
+        dialog.close();
+      }
+    });
+  }
 });

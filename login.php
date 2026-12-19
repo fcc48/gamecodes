@@ -65,15 +65,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 ?>
+<?php
+$css_ver = @filemtime(__DIR__ . '/assets/theme.css') ?: 1;
+$js_ver = @filemtime(__DIR__ . '/assets/theme.js') ?: 1;
+?>
 <!DOCTYPE html>
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <title><?php echo $setup_mode ? 'Administrator einrichten' : 'Anmelden'; ?> – GameKeys</title>
-    <script src="assets/theme.js"></script>
-    <link rel="stylesheet" href="assets/theme.css">
+    <script src="assets/theme.js?v=<?php echo $js_ver; ?>"></script>
+    <link rel="stylesheet" href="assets/theme.css?v=<?php echo $css_ver; ?>">
 </head>
 <body>
 <main class="auth-shell">
@@ -86,19 +90,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
         <h1 id="login-title" style="margin-top:24px"><?php echo $setup_mode ? 'Ersteinrichtung' : 'Willkommen zurück'; ?></h1>
         <p class="subtitle"><?php echo $setup_mode ? 'Erstellen Sie den ersten Administrator.' : 'Melden Sie sich für die Verwaltung Ihrer GameKeys an.'; ?></p>
-        <?php if ($error !== ''): ?><div class="alert alert-error" role="alert"><?php echo h($error); ?></div><?php endif; ?>
+        <?php if ($error !== ''): ?><div class="alert alert-error alert-first" role="alert"><?php echo h($error); ?></div><?php endif; ?>
         <form method="post" autocomplete="<?php echo $setup_mode ? 'off' : 'on'; ?>">
             <input type="hidden" name="csrf_token" value="<?php echo h(csrf_token()); ?>">
             <div class="grid">
                 <label for="username">Benutzername
-                    <input id="username" name="username" required minlength="3" maxlength="64" autocomplete="username">
+                    <input id="username" name="username" required minlength="3" maxlength="64" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next">
                 </label>
                 <label for="password">Passwort
-                    <input id="password" type="password" name="password" required <?php echo $setup_mode ? 'minlength="12"' : ''; ?> autocomplete="<?php echo $setup_mode ? 'new-password' : 'current-password'; ?>">
+                    <input id="password" type="password" name="password" required <?php echo $setup_mode ? 'minlength="12"' : ''; ?> autocomplete="<?php echo $setup_mode ? 'new-password' : 'current-password'; ?>" enterkeyhint="<?php echo $setup_mode ? 'next' : 'done'; ?>">
                 </label>
                 <?php if ($setup_mode): ?>
                 <label for="confirm_password">Passwort bestätigen
-                    <input id="confirm_password" type="password" name="confirm_password" required minlength="12" autocomplete="new-password">
+                    <input id="confirm_password" type="password" name="confirm_password" required minlength="12" autocomplete="new-password" enterkeyhint="done">
                 </label>
                 <?php endif; ?>
                 <button class="btn btn-primary btn-block" type="submit"><?php echo $setup_mode ? 'Administrator erstellen' : 'Anmelden'; ?></button>
