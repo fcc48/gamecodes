@@ -5,6 +5,51 @@
   localStorage.removeItem('shellWidth');
 })();
 
+function getTranslations() {
+  if (getTranslations._cache) return getTranslations._cache;
+  const defaults = {
+    btn_copied: '✓ Kopiert',
+    btn_mark_used: 'Als benutzt',
+    btn_mark_open: 'Als offen',
+    btn_mark_used_title: 'Als verwendet markieren',
+    btn_mark_open_title: 'Als offen markieren',
+    status_used: 'Verwendet',
+    status_open: 'Offen',
+    toast_copied: 'Kopiert: {game}',
+    toast_copy_failed: 'Kopieren fehlgeschlagen',
+    toast_marked_used: 'Als verwendet markiert',
+    toast_marked_open: 'Als offen markiert',
+    toast_status_failed: 'Status konnte nicht geändert werden',
+    err_unknown: 'Unbekannter Fehler',
+    edit_dialog_title: 'GameKey #{id} bearbeiten',
+    theme_to_light: 'Helles Theme aktivieren',
+    theme_to_dark: 'Dunkles Theme aktivieren',
+    theme_to_light_title: 'Helles Theme',
+    theme_to_dark_title: 'Dunkles Theme',
+  };
+  const el = document.getElementById('app-i18n');
+  if (el && el.textContent) {
+    try {
+      const parsed = JSON.parse(el.textContent);
+      getTranslations._cache = Object.assign({}, defaults, parsed);
+      return getTranslations._cache;
+    } catch (_) {
+      // fall through to defaults
+    }
+  }
+  return defaults;
+}
+
+function tr(key, params) {
+  let text = getTranslations()[key] || key;
+  if (params) {
+    Object.entries(params).forEach(([name, value]) => {
+      text = text.replace(`{${name}}`, String(value));
+    });
+  }
+  return text;
+}
+
 function showToast(message) {
   let toast = document.getElementById('app-toast');
   if (!toast) {
@@ -52,11 +97,11 @@ async function copyGameCode(game, code, button) {
   }
 
   if (ok) {
-    showToast(`Kopiert: ${game}`);
+    showToast(tr('toast_copied', { game }));
     if (button) {
       const original = button.dataset.label || button.textContent;
       button.dataset.label = original;
-      button.textContent = '✓ Kopiert';
+      button.textContent = tr('btn_copied');
       button.classList.add('is-copied');
       clearTimeout(button._copyTimer);
       button._copyTimer = setTimeout(() => {
@@ -65,7 +110,7 @@ async function copyGameCode(game, code, button) {
       }, 1500);
     }
   } else {
-    showToast('Kopieren fehlgeschlagen');
+    showToast(tr('toast_copy_failed'));
   }
 }
 
@@ -76,8 +121,8 @@ window.addEventListener('DOMContentLoaded', () => {
     const render = () => {
       const dark = document.documentElement.dataset.theme === 'dark';
       toggle.textContent = dark ? '☀' : '☾';
-      toggle.setAttribute('aria-label', dark ? 'Helles Theme aktivieren' : 'Dunkles Theme aktivieren');
-      toggle.setAttribute('title', dark ? 'Helles Theme' : 'Dunkles Theme');
+      toggle.setAttribute('aria-label', tr(dark ? 'theme_to_light' : 'theme_to_dark'));
+      toggle.setAttribute('title', tr(dark ? 'theme_to_light_title' : 'theme_to_dark_title'));
     };
     toggle.addEventListener('click', () => {
       const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -137,7 +182,7 @@ window.addEventListener('DOMContentLoaded', () => {
       }
       const data = await response.json();
       if (!data || !data.ok) {
-        throw new Error(data?.error || 'Unbekannter Fehler');
+        throw new Error(data?.error || tr('err_unknown'));
       }
 
       const isUsed = Number(data.used) === 1;
@@ -148,7 +193,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (badge) {
           badge.classList.toggle('badge-used', isUsed);
           badge.classList.toggle('badge-free', !isUsed);
-          badge.textContent = isUsed ? 'Verwendet' : 'Offen';
+          badge.textContent = tr(isUsed ? 'status_used' : 'status_open');
         }
         const editBtn = row.querySelector('[data-edit-btn]');
         if (editBtn) {
@@ -158,12 +203,12 @@ window.addEventListener('DOMContentLoaded', () => {
       if (button) {
         button.classList.toggle('is-used-state', isUsed);
         button.setAttribute('aria-pressed', isUsed ? 'true' : 'false');
-        button.setAttribute('title', isUsed ? 'Als offen markieren' : 'Als verwendet markieren');
-        button.textContent = isUsed ? 'Als offen' : 'Als benutzt';
+        button.setAttribute('title', tr(isUsed ? 'btn_mark_open_title' : 'btn_mark_used_title'));
+        button.textContent = tr(isUsed ? 'btn_mark_open' : 'btn_mark_used');
       }
-      showToast(isUsed ? 'Als verwendet markiert' : 'Als offen markiert');
+      showToast(tr(isUsed ? 'toast_marked_used' : 'toast_marked_open'));
     } catch (_) {
-      showToast('Status konnte nicht geändert werden');
+      showToast(tr('toast_status_failed'));
     } finally {
       if (button) button.disabled = false;
     }
@@ -190,7 +235,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if (field('code')) field('code').value = editBtn.dataset.code || '';
       if (field('comment')) field('comment').value = editBtn.dataset.comment || '';
       if (field('used')) field('used').checked = editBtn.dataset.used === '1';
-      if (titleEl) titleEl.textContent = `GameKey #${id} bearbeiten`;
+      if (titleEl) titleEl.textContent = tr('edit_dialog_title', { id });
 
       dialog.showModal();
     });

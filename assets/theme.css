@@ -212,6 +212,52 @@ main.shell {
   border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
 }
 
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  padding: 2px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.lang-switch a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: calc(var(--radius-sm) - 3px);
+  border: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  line-height: 1;
+}
+
+.lang-switch a:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.lang-switch a.is-active,
+.lang-switch a[aria-current="true"] {
+  background: color-mix(in srgb, var(--primary) 14%, var(--surface));
+  color: var(--primary);
+}
+
+.auth-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 /* Cards & Headings */
 .card {
   background: var(--surface);
@@ -1112,6 +1158,12 @@ dialog.modal::backdrop {
     width: 40px;
   }
 
+  .lang-switch a {
+    min-width: 34px;
+    min-height: 34px;
+    padding: 0 7px;
+  }
+
   .card {
     padding: 16px 14px;
   }
@@ -1214,6 +1266,11 @@ dialog.modal::backdrop {
   .theme-toggle,
   .pagination a {
     min-height: 44px;
+  }
+
+  .lang-switch a {
+    min-height: 38px;
+    min-width: 36px;
   }
 
   .theme-toggle {

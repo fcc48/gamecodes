@@ -91,7 +91,7 @@ if (isset($_POST['batch_add'])) {
         }
         $parts = explode(';', $line);
         if (count($parts) < 7) {
-            $batch_errors[] = 'Zeile ' . ($lineno + 1) . ': Zu wenig Felder';
+            $batch_errors[] = t('batch_err_fields', ['line' => $lineno + 1]);
             continue;
         }
         [$provider, $system, $bundle, $game, $code, $comment, $used] = $parts;
@@ -108,9 +108,9 @@ if (isset($_POST['batch_add'])) {
                 'comment' => trim($comment),
                 'used' => $used,
             ]);
-            $batch_success[] = 'Zeile ' . ($lineno + 1) . ': Erfolgreich eingefügt';
+            $batch_success[] = t('batch_ok_inserted', ['line' => $lineno + 1]);
         } catch (Exception $e) {
-            $batch_errors[] = 'Zeile ' . ($lineno + 1) . ': Fehler beim Einfügen';
+            $batch_errors[] = t('batch_err_insert', ['line' => $lineno + 1]);
         }
     }
 }
@@ -149,7 +149,7 @@ if (isset($_POST['toggle_used'])) {
         header('Content-Type: application/json; charset=UTF-8');
         if ($new_used === false) {
             http_response_code(404);
-            echo json_encode(['ok' => false, 'error' => 'Eintrag nicht gefunden.']);
+            echo json_encode(['ok' => false, 'error' => t('err_entry_not_found')]);
         } else {
             echo json_encode(['ok' => true, 'id' => $id, 'used' => (int) $new_used]);
         }
@@ -184,20 +184,20 @@ function sort_aria($field, $sort, $order) {
 }
 
 function render_pagination($page, $total_pages) {
-    $html = '<nav class="pagination" aria-label="Seitennavigation">';
+    $html = '<nav class="pagination" aria-label="' . h(t('pagination_aria')) . '">';
     if ($page > 1) {
-        $html .= '<a href="?' . h(http_build_query(array_merge($_GET, ['page' => 1]))) . '" aria-label="Erste Seite">«</a>';
-        $html .= '<a href="?' . h(http_build_query(array_merge($_GET, ['page' => $page - 1]))) . '" rel="prev">‹ Zurück</a>';
+        $html .= '<a href="?' . h(http_build_query(array_merge($_GET, ['page' => 1]))) . '" aria-label="' . h(t('pagination_first')) . '">«</a>';
+        $html .= '<a href="?' . h(http_build_query(array_merge($_GET, ['page' => $page - 1]))) . '" rel="prev">' . h(t('pagination_prev')) . '</a>';
     } else {
         $html .= '<span class="disabled" aria-hidden="true">«</span>';
-        $html .= '<span class="disabled">‹ Zurück</span>';
+        $html .= '<span class="disabled">' . h(t('pagination_prev')) . '</span>';
     }
-    $html .= '<span class="page-info">Seite ' . $page . ' von ' . $total_pages . '</span>';
+    $html .= '<span class="page-info">' . h(t('pagination_info', ['page' => $page, 'pages' => $total_pages])) . '</span>';
     if ($page < $total_pages) {
-        $html .= '<a href="?' . h(http_build_query(array_merge($_GET, ['page' => $page + 1]))) . '" rel="next">Weiter ›</a>';
-        $html .= '<a href="?' . h(http_build_query(array_merge($_GET, ['page' => $total_pages]))) . '" aria-label="Letzte Seite">»</a>';
+        $html .= '<a href="?' . h(http_build_query(array_merge($_GET, ['page' => $page + 1]))) . '" rel="next">' . h(t('pagination_next')) . '</a>';
+        $html .= '<a href="?' . h(http_build_query(array_merge($_GET, ['page' => $total_pages]))) . '" aria-label="' . h(t('pagination_last')) . '">»</a>';
     } else {
-        $html .= '<span class="disabled">Weiter ›</span>';
+        $html .= '<span class="disabled">' . h(t('pagination_next')) . '</span>';
         $html .= '<span class="disabled" aria-hidden="true">»</span>';
     }
     $html .= '</nav>';
@@ -211,12 +211,13 @@ $has_active_filter = ($filter_provider !== '' || $filter_system !== '' || $filte
 $csrf = csrf_token();
 ?>
 <!DOCTYPE html>
-<html lang="de">
+<html lang="<?php echo h(current_lang()); ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <title>GameKey-Verwaltung</title>
+    <title><?php echo h(t('index_title')); ?></title>
+    <script type="application/json" id="app-i18n"><?php echo js_translations_json(); ?></script>
     <script src="assets/theme.js?v=<?php echo $js_ver; ?>"></script>
     <link rel="stylesheet" href="assets/theme.css?v=<?php echo $css_ver; ?>">
 </head>
@@ -224,21 +225,22 @@ $csrf = csrf_token();
 <header class="topbar shell">
     <a class="brand" href="index.php">
         <span class="brand-mark">GK</span>
-        <span>GameKeys</span>
+        <span><?php echo h(t('brand')); ?></span>
     </a>
-    <nav class="nav" aria-label="Hauptnavigation">
+    <nav class="nav" aria-label="<?php echo h(t('nav_aria')); ?>">
         <div class="nav-links">
-            <a href="index.php" aria-current="page">GameKeys</a>
+            <a href="index.php" aria-current="page"><?php echo h(t('nav_keys')); ?></a>
             <?php if ((current_user()['role'] ?? '') === 'admin'): ?>
-                <a href="settings.php">Benutzer</a>
+                <a href="settings.php"><?php echo h(t('nav_users')); ?></a>
             <?php endif; ?>
         </div>
         <div class="nav-controls">
-            <span class="nav-user" title="Angemeldet als <?php echo h(current_user()['username']); ?>"><?php echo h(current_user()['username']); ?></span>
-            <button class="theme-toggle" type="button" data-theme-toggle aria-label="Theme wechseln">◐</button>
+            <span class="nav-user" title="<?php echo h(t('nav_signed_in_as', ['user' => current_user()['username']])); ?>"><?php echo h(current_user()['username']); ?></span>
+            <?php echo render_lang_switch(); ?>
+            <button class="theme-toggle" type="button" data-theme-toggle aria-label="<?php echo h(t('theme_toggle')); ?>">◐</button>
             <form method="post" action="logout.php" class="inline">
                 <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
-                <button type="submit">Abmelden</button>
+                <button type="submit"><?php echo h(t('nav_logout')); ?></button>
             </form>
         </div>
     </nav>
@@ -247,53 +249,53 @@ $csrf = csrf_token();
 <main class="shell">
     <div class="page-header">
         <div>
-            <h1>GameKeys verwalten</h1>
-            <p class="subtitle">Hinzufügen, filtern und verwalten Sie Ihre Aktivierungsschlüssel.</p>
+            <h1><?php echo h(t('index_heading')); ?></h1>
+            <p class="subtitle"><?php echo h(t('index_subtitle')); ?></p>
         </div>
-        <span class="stat-pill"><?php echo $total_rows; ?> <?php echo $total_rows === 1 ? 'Eintrag' : 'Einträge'; ?><?php echo $has_active_filter ? ' (gefiltert)' : ''; ?></span>
+        <span class="stat-pill"><?php echo $total_rows; ?> <?php echo h($total_rows === 1 ? t('entry_singular') : t('entry_plural')); ?><?php echo $has_active_filter ? ' ' . h(t('filtered_suffix')) : ''; ?></span>
     </div>
 
     <details class="card card-collapsible" data-collapsible-key="add-key" data-default-open="desktop">
         <summary>
-            <span>Neuen GameKey hinzufügen<span class="summary-meta">Einzelnen Key speichern</span></span>
+            <span><?php echo h(t('add_section_title')); ?><span class="summary-meta"><?php echo h(t('add_section_meta')); ?></span></span>
         </summary>
         <div class="card-collapsible-body">
             <form method="post" id="addForm">
                 <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
                 <div class="grid grid-3">
-                    <label>Provider
+                    <label><?php echo h(t('field_provider')); ?>
                         <select name="provider" required>
                             <?php foreach ($provider_options as $option): ?>
                                 <option value="<?php echo h($option); ?>" <?php if ($option == $default_provider) echo 'selected'; ?>><?php echo h($option); ?></option>
                             <?php endforeach; ?>
                         </select>
                     </label>
-                    <label>System
+                    <label><?php echo h(t('field_system')); ?>
                         <select name="system" required>
                             <?php foreach ($system_options as $sys): ?>
                                 <option value="<?php echo h($sys); ?>" <?php if ($sys == $default_system) echo 'selected'; ?>><?php echo h($sys); ?></option>
                             <?php endforeach; ?>
                         </select>
                     </label>
-                    <label>Bundle
+                    <label><?php echo h(t('field_bundle')); ?>
                         <input type="text" name="bundle" value="<?php echo h($default_bundle); ?>" required>
                     </label>
-                    <label>Spiel
+                    <label><?php echo h(t('field_game')); ?>
                         <input type="text" name="game" required>
                     </label>
-                    <label>Code
+                    <label><?php echo h(t('field_code')); ?>
                         <input type="text" name="code" required autocapitalize="none" autocorrect="off" spellcheck="false">
                     </label>
-                    <label>Kommentar
+                    <label><?php echo h(t('field_comment')); ?>
                         <input type="text" name="comment">
                     </label>
                 </div>
                 <div class="form-footer">
                     <label class="switch">
                         <input type="checkbox" name="used" value="1">
-                        Verwendet
+                        <?php echo h(t('field_used')); ?>
                     </label>
-                    <button class="btn btn-primary" type="submit" name="add">Hinzufügen</button>
+                    <button class="btn btn-primary" type="submit" name="add"><?php echo h(t('btn_add')); ?></button>
                 </div>
             </form>
         </div>
@@ -301,17 +303,17 @@ $csrf = csrf_token();
 
     <details class="card card-collapsible" data-collapsible-key="batch-import" <?php if ($has_batch_feedback) echo 'open data-force-open="1"'; ?>>
         <summary>
-            <span>Mehrfachimport<span class="summary-meta">CSV/Semikolon-Import</span></span>
+            <span><?php echo h(t('batch_section_title')); ?><span class="summary-meta"><?php echo h(t('batch_section_meta')); ?></span></span>
         </summary>
         <div class="card-collapsible-body">
             <form method="post">
                 <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
-                <label>Semikolon-getrennte Daten
-                    <textarea name="batch_data" rows="5" placeholder="Provider;System;Bundle;Spiel;Code;Kommentar;Used" autocapitalize="none" autocorrect="off" spellcheck="false"></textarea>
+                <label><?php echo h(t('batch_label')); ?>
+                    <textarea name="batch_data" rows="5" placeholder="<?php echo h(t('batch_placeholder')); ?>" autocapitalize="none" autocorrect="off" spellcheck="false"></textarea>
                 </label>
                 <div class="form-footer">
-                    <span class="muted">Format: Provider;System;Bundle;Spiel;Code;Kommentar;Used</span>
-                    <button class="btn btn-primary" type="submit" name="batch_add">Mehrere GameKeys hinzufügen</button>
+                    <span class="muted"><?php echo h(t('batch_format_hint')); ?></span>
+                    <button class="btn btn-primary" type="submit" name="batch_add"><?php echo h(t('batch_submit')); ?></button>
                 </div>
             </form>
             <?php if ($batch_success): ?>
@@ -324,36 +326,36 @@ $csrf = csrf_token();
     </details>
 
     <section class="card" aria-labelledby="filter-heading">
-        <h2 id="filter-heading">Filter</h2>
+        <h2 id="filter-heading"><?php echo h(t('filter_heading')); ?></h2>
         <form method="get" id="filterForm">
             <div class="filter-grid">
-                <label class="filter-search-field">Suche
-                    <input type="search" name="filter_search" value="<?php echo h($filter_search); ?>" placeholder="Bundle, Spiel, Code oder Kommentar" enterkeyhint="search">
+                <label class="filter-search-field"><?php echo h(t('filter_search')); ?>
+                    <input type="search" name="filter_search" value="<?php echo h($filter_search); ?>" placeholder="<?php echo h(t('filter_search_placeholder')); ?>" enterkeyhint="search">
                 </label>
-                <label>Provider
+                <label><?php echo h(t('field_provider')); ?>
                     <select name="filter_provider">
-                        <option value="">Alle</option>
+                        <option value=""><?php echo h(t('option_all')); ?></option>
                         <?php foreach ($provider_options as $option): ?>
                             <option value="<?php echo h($option); ?>" <?php if ($option == $filter_provider) echo 'selected'; ?>><?php echo h($option); ?></option>
                         <?php endforeach; ?>
                     </select>
                 </label>
-                <label>System
+                <label><?php echo h(t('field_system')); ?>
                     <select name="filter_system">
-                        <option value="">Alle</option>
+                        <option value=""><?php echo h(t('option_all')); ?></option>
                         <?php foreach ($system_options as $sys): ?>
                             <option value="<?php echo h($sys); ?>" <?php if ($sys == $filter_system) echo 'selected'; ?>><?php echo h($sys); ?></option>
                         <?php endforeach; ?>
                     </select>
                 </label>
-                <label>Status
+                <label><?php echo h(t('filter_status')); ?>
                     <select name="filter_used">
-                        <option value="">Alle</option>
-                        <option value="1" <?php if ($filter_used === '1') echo 'selected'; ?>>Verwendet</option>
-                        <option value="0" <?php if ($filter_used === '0') echo 'selected'; ?>>Nicht verwendet</option>
+                        <option value=""><?php echo h(t('option_all')); ?></option>
+                        <option value="1" <?php if ($filter_used === '1') echo 'selected'; ?>><?php echo h(t('status_used')); ?></option>
+                        <option value="0" <?php if ($filter_used === '0') echo 'selected'; ?>><?php echo h(t('status_unused_filter')); ?></option>
                     </select>
                 </label>
-                <label>Pro Seite
+                <label><?php echo h(t('filter_per_page')); ?>
                     <select name="limit" onchange="this.form.submit()">
                         <?php foreach ($valid_limits as $value): ?>
                             <option value="<?php echo $value; ?>" <?php if ($limit == $value) echo 'selected'; ?>><?php echo $value; ?></option>
@@ -361,8 +363,8 @@ $csrf = csrf_token();
                     </select>
                 </label>
                 <div class="filter-actions">
-                    <button class="btn btn-primary" type="submit">Filtern</button>
-                    <a class="btn" href="<?php echo h($_SERVER['PHP_SELF']); ?>">Zurücksetzen</a>
+                    <button class="btn btn-primary" type="submit"><?php echo h(t('btn_filter')); ?></button>
+                    <a class="btn" href="<?php echo h($_SERVER['PHP_SELF']); ?>"><?php echo h(t('btn_reset')); ?></a>
                 </div>
             </div>
         </form>
@@ -370,8 +372,8 @@ $csrf = csrf_token();
 
     <section class="card card-table" aria-labelledby="keys-heading">
         <div class="card-table-header">
-            <h2 id="keys-heading">Alle GameKeys</h2>
-            <span class="muted"><?php echo $total_rows; ?> Treffer · Seite <?php echo $page; ?>/<?php echo $total_pages; ?></span>
+            <h2 id="keys-heading"><?php echo h(t('table_heading')); ?></h2>
+            <span class="muted"><?php echo h(t('table_meta', ['total' => $total_rows, 'page' => $page, 'pages' => $total_pages])); ?></span>
         </div>
 
         <?php echo render_pagination($page, $total_pages); ?>
@@ -380,37 +382,37 @@ $csrf = csrf_token();
             <table class="responsive-table keys-table">
                 <thead>
                     <tr>
-                        <th<?php echo sort_aria('id', $sort, $order); ?>><?php echo sort_link('id', 'ID', $sort, $order); ?></th>
-                        <th<?php echo sort_aria('provider', $sort, $order); ?>><?php echo sort_link('provider', 'Provider', $sort, $order); ?></th>
-                        <th<?php echo sort_aria('system', $sort, $order); ?>><?php echo sort_link('system', 'System', $sort, $order); ?></th>
-                        <th<?php echo sort_aria('bundle', $sort, $order); ?>><?php echo sort_link('bundle', 'Bundle', $sort, $order); ?></th>
-                        <th<?php echo sort_aria('game', $sort, $order); ?>><?php echo sort_link('game', 'Spiel', $sort, $order); ?></th>
-                        <th<?php echo sort_aria('code', $sort, $order); ?>><?php echo sort_link('code', 'Code', $sort, $order); ?></th>
-                        <th<?php echo sort_aria('comment', $sort, $order); ?>><?php echo sort_link('comment', 'Kommentar', $sort, $order); ?></th>
-                        <th<?php echo sort_aria('used', $sort, $order); ?>><?php echo sort_link('used', 'Verwendet', $sort, $order); ?></th>
-                        <th>Aktionen</th>
+                        <th<?php echo sort_aria('id', $sort, $order); ?>><?php echo sort_link('id', t('field_id'), $sort, $order); ?></th>
+                        <th<?php echo sort_aria('provider', $sort, $order); ?>><?php echo sort_link('provider', t('field_provider'), $sort, $order); ?></th>
+                        <th<?php echo sort_aria('system', $sort, $order); ?>><?php echo sort_link('system', t('field_system'), $sort, $order); ?></th>
+                        <th<?php echo sort_aria('bundle', $sort, $order); ?>><?php echo sort_link('bundle', t('field_bundle'), $sort, $order); ?></th>
+                        <th<?php echo sort_aria('game', $sort, $order); ?>><?php echo sort_link('game', t('field_game'), $sort, $order); ?></th>
+                        <th<?php echo sort_aria('code', $sort, $order); ?>><?php echo sort_link('code', t('field_code'), $sort, $order); ?></th>
+                        <th<?php echo sort_aria('comment', $sort, $order); ?>><?php echo sort_link('comment', t('field_comment'), $sort, $order); ?></th>
+                        <th<?php echo sort_aria('used', $sort, $order); ?>><?php echo sort_link('used', t('field_used'), $sort, $order); ?></th>
+                        <th><?php echo h(t('field_actions')); ?></th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (empty($result)): ?>
                         <tr>
-                            <td colspan="9" class="empty-state">Keine GameKeys gefunden.<?php if ($has_active_filter): ?> Passen Sie die Filter an oder setzen Sie sie zurück.<?php endif; ?></td>
+                            <td colspan="9" class="empty-state"><?php echo h(t('empty_state')); ?><?php if ($has_active_filter): ?> <?php echo h(t('empty_state_filtered')); ?><?php endif; ?></td>
                         </tr>
                     <?php else: ?>
                         <?php foreach ($result as $row): ?>
                             <?php $is_used = !empty($row['used']); ?>
                             <tr class="<?php echo $is_used ? 'is-used' : ''; ?>">
-                                <td class="cell-id" data-label="ID">#<?php echo h($row['id']); ?></td>
-                                <td class="cell-provider" data-label="Provider"><?php echo h($row['provider']); ?></td>
-                                <td class="cell-system" data-label="System"><?php echo h($row['system']); ?></td>
-                                <td class="cell-bundle<?php echo trim((string) $row['bundle']) === '' ? ' is-empty' : ''; ?>" data-label="Bundle"><?php echo h($row['bundle']); ?></td>
-                                <td class="cell-game" data-label="Spiel"><?php echo h($row['game']); ?></td>
-                                <td class="cell-code" data-label="Code"><span class="code-value"><?php echo h($row['code']); ?></span></td>
-                                <td class="cell-comment<?php echo trim((string) $row['comment']) === '' ? ' is-empty' : ''; ?>" data-label="Kommentar"><?php echo h($row['comment']); ?></td>
-                                <td class="cell-used" data-label="Verwendet">
-                                    <span class="badge <?php echo $is_used ? 'badge-used' : 'badge-free'; ?>"><?php echo $is_used ? 'Verwendet' : 'Offen'; ?></span>
+                                <td class="cell-id" data-label="<?php echo h(t('field_id')); ?>">#<?php echo h($row['id']); ?></td>
+                                <td class="cell-provider" data-label="<?php echo h(t('field_provider')); ?>"><?php echo h($row['provider']); ?></td>
+                                <td class="cell-system" data-label="<?php echo h(t('field_system')); ?>"><?php echo h($row['system']); ?></td>
+                                <td class="cell-bundle<?php echo trim((string) $row['bundle']) === '' ? ' is-empty' : ''; ?>" data-label="<?php echo h(t('field_bundle')); ?>"><?php echo h($row['bundle']); ?></td>
+                                <td class="cell-game" data-label="<?php echo h(t('field_game')); ?>"><?php echo h($row['game']); ?></td>
+                                <td class="cell-code" data-label="<?php echo h(t('field_code')); ?>"><span class="code-value"><?php echo h($row['code']); ?></span></td>
+                                <td class="cell-comment<?php echo trim((string) $row['comment']) === '' ? ' is-empty' : ''; ?>" data-label="<?php echo h(t('field_comment')); ?>"><?php echo h($row['comment']); ?></td>
+                                <td class="cell-used" data-label="<?php echo h(t('field_used')); ?>">
+                                    <span class="badge <?php echo $is_used ? 'badge-used' : 'badge-free'; ?>"><?php echo h($is_used ? t('status_used') : t('status_open')); ?></span>
                                 </td>
-                                <td class="cell-actions" data-label="Aktionen">
+                                <td class="cell-actions" data-label="<?php echo h(t('field_actions')); ?>">
                                     <div class="row-actions">
                                         <button
                                             class="btn btn-sm btn-copy"
@@ -418,7 +420,7 @@ $csrf = csrf_token();
                                             data-copy-btn
                                             data-game="<?php echo h($row['game']); ?>"
                                             data-code="<?php echo h($row['code']); ?>"
-                                        >Kopieren</button>
+                                        ><?php echo h(t('btn_copy')); ?></button>
                                         <form method="post" class="inline toggle-used-form" data-toggle-used-form>
                                             <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
                                             <input type="hidden" name="id" value="<?php echo h($row['id']); ?>">
@@ -427,8 +429,8 @@ $csrf = csrf_token();
                                                 class="btn btn-sm btn-toggle-used<?php echo $is_used ? ' is-used-state' : ''; ?>"
                                                 type="submit"
                                                 aria-pressed="<?php echo $is_used ? 'true' : 'false'; ?>"
-                                                title="<?php echo $is_used ? 'Als offen markieren' : 'Als verwendet markieren'; ?>"
-                                            ><?php echo $is_used ? 'Als offen' : 'Als benutzt'; ?></button>
+                                                title="<?php echo h($is_used ? t('btn_mark_open_title') : t('btn_mark_used_title')); ?>"
+                                            ><?php echo h($is_used ? t('btn_mark_open') : t('btn_mark_used')); ?></button>
                                         </form>
                                         <button
                                             class="btn btn-sm"
@@ -442,7 +444,7 @@ $csrf = csrf_token();
                                             data-code="<?php echo h($row['code']); ?>"
                                             data-comment="<?php echo h($row['comment']); ?>"
                                             data-used="<?php echo $is_used ? '1' : '0'; ?>"
-                                        >Bearbeiten</button>
+                                        ><?php echo h(t('btn_edit')); ?></button>
                                     </div>
                                 </td>
                             </tr>
@@ -460,49 +462,49 @@ $csrf = csrf_token();
 
 <dialog id="editDialog" class="modal" aria-labelledby="editDialogTitle">
     <div class="modal-header">
-        <h2 id="editDialogTitle" data-edit-title>GameKey bearbeiten</h2>
-        <button class="btn modal-close" type="button" data-dialog-close aria-label="Dialog schließen">×</button>
+        <h2 id="editDialogTitle" data-edit-title><?php echo h(t('edit_dialog_default_title')); ?></h2>
+        <button class="btn modal-close" type="button" data-dialog-close aria-label="<?php echo h(t('dialog_close_aria')); ?>">×</button>
     </div>
     <div class="modal-body">
         <form id="editForm" method="post">
             <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
             <input type="hidden" name="id" value="">
             <div class="grid grid-2">
-                <label>Provider
+                <label><?php echo h(t('field_provider')); ?>
                     <input name="provider" list="provider-options" required>
                 </label>
-                <label>System
+                <label><?php echo h(t('field_system')); ?>
                     <input name="system" list="system-options" required>
                 </label>
             </div>
             <div class="grid" style="margin-top:14px">
-                <label>Bundle
+                <label><?php echo h(t('field_bundle')); ?>
                     <input name="bundle" required>
                 </label>
-                <label>Spiel
+                <label><?php echo h(t('field_game')); ?>
                     <input name="game" required>
                 </label>
-                <label>Code
+                <label><?php echo h(t('field_code')); ?>
                     <input name="code" required autocapitalize="none" autocorrect="off" spellcheck="false">
                 </label>
-                <label>Kommentar
+                <label><?php echo h(t('field_comment')); ?>
                     <input name="comment">
                 </label>
                 <label class="switch">
                     <input type="checkbox" name="used" value="1">
-                    Verwendet
+                    <?php echo h(t('field_used')); ?>
                 </label>
             </div>
         </form>
-        <form id="deleteForm" method="post" onsubmit="return confirm('Diesen GameKey wirklich löschen?');">
+        <form id="deleteForm" method="post" onsubmit="return confirm(<?php echo h(json_encode(t('delete_key_confirm'))); ?>);">
             <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
             <input type="hidden" name="id" value="">
         </form>
         <div class="modal-footer">
-            <button class="btn btn-danger" type="submit" name="delete" form="deleteForm">Löschen</button>
+            <button class="btn btn-danger" type="submit" name="delete" form="deleteForm"><?php echo h(t('btn_delete')); ?></button>
             <div class="modal-footer-right">
-                <button class="btn" type="button" data-dialog-close>Abbrechen</button>
-                <button class="btn btn-primary" type="submit" name="update" form="editForm">Speichern</button>
+                <button class="btn" type="button" data-dialog-close><?php echo h(t('btn_cancel')); ?></button>
+                <button class="btn btn-primary" type="submit" name="update" form="editForm"><?php echo h(t('btn_save')); ?></button>
             </div>
         </div>
     </div>
